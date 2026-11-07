@@ -1,0 +1,1 @@
+const router=require('express').Router();const c=require('../controllers/transaksiController');const {authenticate}=require('../middlewares/authMiddleware');router.use(authenticate);router.get('/',c.list);router.post('/',c.rules,c.create);module.exports=router;

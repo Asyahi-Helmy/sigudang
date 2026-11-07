@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SIGUDANG — Sistem Informasi Gudang</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>body{font-family:Inter,system-ui,sans-serif}.nav-active{background:#18181b;color:#fff}.field{width:100%;border:1px solid #d4d4d8;border-radius:9px;padding:10px 12px;background:#fff}.btn{border-radius:9px;padding:9px 14px;font-weight:600}.btn-dark{background:#18181b;color:#fff}.btn-light{background:#f4f4f5;color:#27272a}.card{background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:18px}.table th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#71717a;background:#fafafa}.table td,.table th{padding:12px;text-align:left;border-bottom:1px solid #f0f0f1}.muted{color:#71717a}</style>
+</head>
+<body class="bg-zinc-50 text-zinc-900">
+  <section id="authScreen" class="min-h-screen flex items-center justify-center p-5">
+    <div class="w-full max-w-md">
+      <div class="mb-8 text-center"><div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-900 text-white text-xl font-bold">S</div><h1 class="text-2xl font-extrabold">SIGUDANG</h1><p class="mt-1 text-sm text-zinc-500">Sistem Informasi Manajemen Inventaris Gudang</p></div>
+      <div class="card shadow-sm">
+        <h2 id="authTitle" class="text-lg font-bold">Masuk ke akun</h2><p id="authDesc" class="mb-5 mt-1 text-sm text-zinc-500">Gunakan akun SIGUDANG untuk melanjutkan.</p>
+        <form id="authForm" class="space-y-3">
+          <label id="nameWrap" class="hidden block text-sm font-medium">Nama lengkap<input id="fullName" class="field mt-1" autocomplete="name"></label>
+          <label class="block text-sm font-medium">Username<input id="username" class="field mt-1" required autocomplete="username"></label>
+          <label class="block text-sm font-medium">Password<input id="password" type="password" class="field mt-1" required autocomplete="current-password"></label>
+          <button id="authSubmit" class="btn btn-dark w-full mt-2">Masuk</button>
+        </form><p id="authMessage" class="mt-4 text-sm text-rose-600"></p>
+      </div><p class="mt-5 text-center text-xs text-zinc-400">SIGUDANG • Kelola stok dengan lebih tertata</p>
+    </div>
+  </section>
+  <div id="appScreen" class="hidden min-h-screen">
+    <aside class="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-zinc-200 bg-white p-5 lg:flex lg:flex-col">
+      <div class="mb-9 flex items-center gap-3"><div class="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-900 font-bold text-white">S</div><div><div class="font-extrabold tracking-tight">SIGUDANG</div><div class="text-xs text-zinc-500">Inventory System</div></div></div>
+      <div class="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest text-zinc-400">Menu utama</div>
+      <nav id="nav" class="space-y-1"></nav>
+      <div class="mt-auto border-t border-zinc-100 pt-4"><div id="profile" class="mb-3 text-sm"></div><button id="logout" class="btn btn-light w-full text-left">Keluar akun</button></div>
+    </aside>
+    <main class="lg:ml-64">
+      <header class="sticky top-0 z-10 flex items-center justify-between border-b border-zinc-200 bg-white/90 px-5 py-4 backdrop-blur lg:px-8"><div><div class="text-xs text-zinc-400">SIGUDANG / <span id="crumb">Dashboard</span></div><h1 id="pageTitle" class="text-xl font-bold">Dashboard</h1></div><div class="text-right"><div id="topUser" class="text-sm font-semibold"></div><div id="topRole" class="text-xs text-zinc-500"></div></div></header>
+      <div class="border-b bg-white p-2 lg:hidden"><nav id="mobileNav" class="flex gap-2 overflow-x-auto"></nav></div>
+      <section id="content" class="p-5 lg:p-8"></section>
+    </main>
+  </div>
+  <div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4"><div class="max-h-[90vh] w-full max-w-xl overflow-auto rounded-2xl bg-white p-6 shadow-xl"><div class="mb-4 flex items-center justify-between"><h3 id="modalTitle" class="text-lg font-bold"></h3><button id="modalClose" class="text-2xl text-zinc-400">×</button></div><form id="modalForm" class="space-y-3"></form></div></div>
+  <script src="js/app.js"></script>
+</body></html>

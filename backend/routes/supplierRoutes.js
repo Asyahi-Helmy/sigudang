@@ -1,0 +1,10 @@
+const router = require('express').Router();
+const c = require('../controllers/supplierController');
+const { authenticate, adminOnly } = require('../middlewares/authMiddleware');
+router.use(authenticate);
+router.get('/', c.list);
+router.post('/', adminOnly, c.rules, c.create);
+router.put('/:id', adminOnly, c.rules, c.update);
+router.delete('/:id', adminOnly, c.remove);
+router.patch('/:id/activate', adminOnly, c.activate);
+module.exports = router;

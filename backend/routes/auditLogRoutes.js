@@ -1,0 +1,1 @@
+const router=require('express').Router();const c=require('../controllers/auditLogController');const {authenticate,adminOnly}=require('../middlewares/authMiddleware');router.use(authenticate,adminOnly);router.get('/',c.list);module.exports=router;

@@ -1,0 +1,11 @@
+const router = require('express').Router();
+const c = require('../controllers/barangController');
+const { authenticate, adminOnly } = require('../middlewares/authMiddleware');
+router.use(authenticate);
+router.get('/', c.list);
+router.get('/:id', c.detail);
+router.post('/', adminOnly, c.createRules, c.create);
+router.put('/:id', adminOnly, c.updateRules, c.update);
+router.delete('/:id', adminOnly, c.remove);
+router.patch('/:id/activate', adminOnly, c.activate);
+module.exports = router;

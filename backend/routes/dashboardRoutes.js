@@ -1,0 +1,1 @@
+const router=require('express').Router();const c=require('../controllers/dashboardController');const {authenticate}=require('../middlewares/authMiddleware');router.use(authenticate);router.get('/dashboard',c.dashboard);router.get('/laporan',c.report);router.get('/laporan/stok',c.stockReport);module.exports=router;
