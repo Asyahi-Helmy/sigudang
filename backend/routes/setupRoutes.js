@@ -1,7 +1,7 @@
 
 const router = require('express').Router();
 const c = require('../controllers/authController');
-const { setupRateLimit } = require('../middlewares/ratelimitMiddleware');
+const { setupRateLimit } = require('../middlewares/rateLimitMiddleware');
 
 router.get('/status', c.setupStatus);
 
