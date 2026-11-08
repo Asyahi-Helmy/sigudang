@@ -1,1 +1,15 @@
-const router=require('express').Router();const c=require('../controllers/authController');router.get('/status',c.setupStatus);router.post('/admin',c.setupAdminRules,c.createFirstAdmin);module.exports=router;
+
+const router = require('express').Router();
+const c = require('../controllers/authController');
+const { setupRateLimit } = require('../middlewares/rateLimitMiddleware');
+
+router.get('/status', c.setupStatus);
+
+router.post(
+    '/admin',
+    setupRateLimit,
+    c.setupAdminRules,
+    c.createFirstAdmin
+);
+
+module.exports = router;
