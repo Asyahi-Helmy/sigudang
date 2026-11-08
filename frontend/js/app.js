@@ -158,7 +158,7 @@ async function supplier(showInactive=false){
  }
 }
 function supplierForm(s=null){openModal(s?'Edit supplier':'Tambah supplier',[['nama_supplier','Nama supplier',s?.nama_supplier||'',true,'text'],['no_telepon','Nomor telepon',s?.no_telepon||'',false,'text'],['alamat','Alamat',s?.alamat||'',false,'text']],async d=>{await api(s?`/suppliers/${s.id_supplier}`:'/suppliers',{method:s?'PUT':'POST',body:JSON.stringify(d)});notify('Supplier tersimpan.');go('supplier');});}
-window.editSupplier=id=>supplierForm(suppliers.find(s=>s.id_supplier===id));
+window.editSupplier=id=>{const selected=suppliers.find(s=>String(s.id_supplier)===String(id));if(!selected){notify('Supplier yang dipilih tidak ditemukan. Muat ulang halaman dan coba lagi.',true);return;}supplierForm(selected);};
 window.deleteSupplier=async id=>{if(confirm('Nonaktifkan supplier ini? Barang terkait tetap aktif.'))try{await api(`/suppliers/${id}`,{method:'DELETE'});notify('Supplier dinonaktifkan.');go('supplier');}catch(e){notify(e.message,true);}};
 window.restoreSupplier=async id=>{if(confirm('Aktifkan kembali supplier ini?'))try{await api(`/suppliers/${id}/activate`,{method:'PATCH'});notify('Supplier berhasil diaktifkan kembali.');go('supplier');}catch(e){notify(e.message,true);}};
 async function transaksi(){
