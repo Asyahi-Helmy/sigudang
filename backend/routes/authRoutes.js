@@ -2,7 +2,7 @@
 const router = require('express').Router();
 const c = require('../controllers/authController');
 const { authenticate } = require('../middlewares/authMiddleware');
-const { loginRateLimit } = require('../middlewares/rateLimitMiddleware');
+const { loginRateLimit } = require('../middlewares/ratelimitMiddleware');
 
 router.post(
     '/login',
