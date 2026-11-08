@@ -7,6 +7,7 @@ let page = 'dashboard', modalSubmit = null, suppliers = [], items = [];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = v => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(v||0));
 const date = v => v ? new Date(v).toLocaleString('id-ID') : '-';
+const stockStatus = (stock, minimum) => Number(stock)===0 ? 'Habis' : Number(stock)<=Number(minimum) ? 'Menipis' : 'Tersedia';
 
 function clearLocalSession() {
   token = '';
@@ -40,12 +41,28 @@ const navItems=[
  ['dashboard','▦','Dashboard'],['barang','▤','Data Barang'],['transaksi','⇄','Transaksi'],['supplier','♧','Supplier'],['laporan','▥','Laporan'],
  ['audit','◷','Audit Log'],['users','♙','Pengguna']
 ];
+function closeSidebar(){
+ $('sidebar')?.classList.remove('sidebar-open');
+ $('sidebarBackdrop')?.classList.add('hidden');
+ $('openSidebar')?.setAttribute('aria-expanded','false');
+ document.body.classList.remove('sidebar-locked');
+}
+function openSidebar(){
+ if(window.matchMedia('(min-width: 1024px)').matches)return;
+ $('sidebar')?.classList.add('sidebar-open');
+ $('sidebarBackdrop')?.classList.remove('hidden');
+ $('openSidebar')?.setAttribute('aria-expanded','true');
+ document.body.classList.add('sidebar-locked');
+}
 function renderNav(){
  const allowed=navItems.filter(([key])=>!(['audit','users','supplier'].includes(key))||isAdmin());
- const html=allowed.map(([key,icon,label])=>`<button data-page="${key}" class="nav-link flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-zinc-600 hover:bg-zinc-100 ${page===key?'nav-active':''}"><span class="w-5 text-center">${icon}</span>${label}</button>`).join('');
- $('nav').innerHTML=html;$('mobileNav').innerHTML=allowed.map(([k,ic,l])=>`<button data-page="${k}" class="whitespace-nowrap rounded-lg px-3 py-2 text-sm ${page===k?'bg-zinc-900 text-white':'bg-zinc-100'}">${l}</button>`).join('');
- document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
+ $('nav').innerHTML=allowed.map(([key,icon,label])=>`<button data-page="${key}" class="nav-link flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium text-zinc-600 hover:bg-zinc-100 ${page===key?'nav-active':''}"><span class="w-5 text-center">${icon}</span>${label}</button>`).join('');
+ $('nav').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{closeSidebar();go(b.dataset.page);});
 }
+$('openSidebar').onclick=openSidebar;
+$('closeSidebar').onclick=closeSidebar;
+$('sidebarBackdrop').onclick=closeSidebar;
+window.addEventListener('resize',()=>{if(window.matchMedia('(min-width: 1024px)').matches)closeSidebar();});
 function showApp(){
  $('authScreen').classList.add('hidden');$('appScreen').classList.remove('hidden');
  $('profile').innerHTML=`<div class="font-semibold">${esc(me.nama_lengkap)}</div><div class="text-xs text-zinc-500">${esc(me.role)}</div>`;
@@ -104,17 +121,17 @@ function stat(label,value,sub=''){return `<div class="card"><div class="text-sm 
 async function dashboard(){
  const d=await api('/dashboard');
  $('content').innerHTML=heading('Ringkasan','Informasi persediaan dan aktivitas gudang.')+
- `<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">${stat('Total barang',d.total_barang||0,'Barang aktif')}${stat('Stok menipis',d.stok_menipis||0,'Perlu diperhatikan')}${isAdmin()?stat('Omzet',money(d.omzet),'Dari barang terjual')+stat('Keuntungan kotor',money(d.keuntungan_kotor),'Belum dikurangi biaya operasional'):stat('Hak akses','Pegawai','Ringkasan operasional')+stat('Status akun','Aktif','Akses transaksi')}</div>
- <div class="mt-6 card"><h3 class="mb-4 font-bold">Peringatan stok minimum</h3>${table(['Kode','Nama barang','Stok','Minimum','Status'],(d.barang_menipis||[]).map(b=>`<tr><td>${esc(b.id_barang)}</td><td class="font-medium">${esc(b.nama_barang)}</td><td>${b.stok} ${esc(b.satuan_unit)}</td><td>${b.stok_minimum}</td><td><span class="rounded-full bg-amber-50 px-2 py-1 text-xs text-amber-700">Menipis</span></td></tr>`).join(''))}</div>`;
+ `<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">${stat('Total barang',d.total_barang||0,'Barang aktif')}${stat('Stok menipis',d.stok_menipis||0,'Di atas 0 hingga batas minimum')}${stat('Stok habis',d.stok_habis||0,'Stok tepat 0')}${isAdmin()?stat('Omzet',money(d.omzet),'Dari barang terjual')+stat('Keuntungan kotor',money(d.keuntungan_kotor),'Belum dikurangi biaya operasional'):stat('Hak akses','Pegawai','Ringkasan operasional')+stat('Status akun','Aktif','Akses transaksi')}</div>
+ <div class="mt-6 card"><h3 class="mb-4 font-bold">Peringatan stok minimum</h3>${table(['Kode','Nama barang','Stok','Minimum','Status'],(d.barang_menipis||[]).map(b=>{const habis=Number(b.stok)===0;return `<tr><td>${esc(b.id_barang)}</td><td class="font-medium">${esc(b.nama_barang)}</td><td>${b.stok} ${esc(b.satuan_unit)}</td><td>${b.stok_minimum}</td><td><span class="rounded-full ${habis?'bg-rose-50 text-rose-700':'bg-amber-50 text-amber-700'} px-2 py-1 text-xs">${habis?'Habis':'Menipis'}</span></td></tr>`}).join(''))}</div>`;
 }
 async function loadLookups(){[items,suppliers]=await Promise.all([api('/barang'),api('/suppliers')]);}
 async function barang(showInactive=false){
  const suffix=showInactive&&isAdmin()?'?include_inactive=1':'';
  const supplierSuffix='';
  [items,suppliers]=await Promise.all([api('/barang'+suffix),api('/suppliers'+supplierSuffix)]);
- const rows=items.map(b=>`<tr><td>${esc(b.id_barang)}</td><td class="font-semibold">${esc(b.nama_barang)}</td><td>${esc(b.nama_supplier||'-')}</td><td>${money(b.harga_beli)}</td><td>${money(b.harga_jual)}</td><td>${b.stok} ${esc(b.satuan_unit)}</td><td>${b.stok_minimum}</td><td>${b.status_aktif?'Aktif':'Nonaktif'}</td><td>${isAdmin()?(Number(b.status_aktif)===1?`<button class="text-xs font-semibold underline" data-barang-action="edit" data-id="${esc(b.id_barang)}">Edit</button> <button class="ml-2 text-xs font-semibold text-rose-600 underline" data-barang-action="deactivate" data-id="${esc(b.id_barang)}">Nonaktifkan</button>`:`<button class="text-xs font-semibold text-emerald-700 underline" data-barang-action="activate" data-id="${esc(b.id_barang)}">Aktifkan kembali</button>`):'-'}</td></tr>`).join('');
+ const rows=items.map(b=>`<tr><td>${esc(b.id_barang)}</td><td class="font-semibold">${esc(b.nama_barang)}</td><td>${esc(b.nama_supplier||'-')}</td><td>${money(b.harga_beli)}</td><td>${money(b.harga_jual)}</td><td>${b.stok} ${esc(b.satuan_unit)}</td><td>${b.stok_minimum}</td><td><span class="rounded-full px-2 py-1 text-xs ${stockStatus(b.stok,b.stok_minimum)==='Habis'?'bg-rose-50 text-rose-700':stockStatus(b.stok,b.stok_minimum)==='Menipis'?'bg-amber-50 text-amber-700':'bg-emerald-50 text-emerald-700'}">${stockStatus(b.stok,b.stok_minimum)}</span></td><td>${b.status_aktif?'Aktif':'Nonaktif'}</td><td>${isAdmin()?(Number(b.status_aktif)===1?`<button class="text-xs font-semibold underline" data-barang-action="edit" data-id="${esc(b.id_barang)}">Edit</button> <button class="ml-2 text-xs font-semibold text-rose-600 underline" data-barang-action="deactivate" data-id="${esc(b.id_barang)}">Nonaktifkan</button>`:`<button class="text-xs font-semibold text-emerald-700 underline" data-barang-action="activate" data-id="${esc(b.id_barang)}">Aktifkan kembali</button>`):'-'}</td></tr>`).join('');
  const action=isAdmin()?`<div class="flex flex-wrap gap-2"><button class="btn btn-light" id="toggleInactiveBarang">${showInactive?'Sembunyikan data nonaktif':'Tampilkan data nonaktif'}</button><button class="btn btn-dark" id="addItem">+ Tambah barang</button></div>`:'';
- $('content').innerHTML=heading('Data Barang',showInactive?'Daftar barang aktif dan nonaktif.':'Daftar persediaan barang aktif.',action)+table(['Kode','Nama barang','Supplier','Harga beli','Harga jual','Stok','Min.','Status','Aksi'],rows);
+ $('content').innerHTML=heading('Data Barang',showInactive?'Daftar barang aktif dan nonaktif.':'Daftar persediaan barang aktif.',action)+table(['Kode','Nama barang','Supplier','Harga beli','Harga jual','Stok','Min.','Status stok','Status data','Aksi'],rows);
  if(isAdmin()){
   $('addItem').onclick=()=>itemForm();
   $('toggleInactiveBarang').onclick=()=>barang(!showInactive);
@@ -163,12 +180,34 @@ window.deleteSupplier=async id=>{if(confirm('Nonaktifkan supplier ini? Barang te
 window.restoreSupplier=async id=>{if(confirm('Aktifkan kembali supplier ini?'))try{await api(`/suppliers/${id}/activate`,{method:'PATCH'});notify('Supplier berhasil diaktifkan kembali.');go('supplier');}catch(e){notify(e.message,true);}};
 async function transaksi(){
  await loadLookups();const list=await api('/transaksi');
- const rows=list.map(t=>`<tr><td>${date(t.tanggal_transaksi)}</td><td>${esc(t.nama_barang)}</td><td>${esc(t.jenis_transaksi)}</td><td>${t.jumlah} ${esc(t.satuan_unit)}</td><td>${esc(t.keterangan||'-')}</td><td>${esc(t.dicatat_oleh)}</td></tr>`).join('');
- $('content').innerHTML=heading('Transaksi stok','Catat barang masuk, terjual, rusak, atau expired.','<button class="btn btn-dark" id="addTx">+ Transaksi baru</button>')+table(['Waktu','Barang','Jenis','Jumlah','Keterangan','Pengguna'],rows);
- $('addTx').onclick=()=>openModal('Transaksi barang',[`<label class="block text-sm">Barang<select class="field mt-1" name="id_barang" required>${items.map(b=>`<option value="${esc(b.id_barang)}">${esc(b.nama_barang)} (stok ${b.stok})</option>`).join('')}</select></label>`,
- `<label class="block text-sm">Jenis transaksi<select class="field mt-1" name="jenis_transaksi"><option>Masuk</option><option>Keluar</option></select></label>`,
- `<label class="block text-sm">Jumlah<input class="field mt-1" name="jumlah" type="number" min="1" required></label>`,
- `<label class="block text-sm">Keterangan<select class="field mt-1" name="keterangan"><option>Suplai Masuk</option><option>Terjual</option><option>Rusak</option><option>Expired</option></select></label>`],async d=>{await api('/transaksi',{method:'POST',body:JSON.stringify(d)});notify('Transaksi berhasil.');go('transaksi');});
+ const rows=list.map(t=>`<tr><td>${date(t.tanggal_transaksi)}</td><td>${esc(t.nama_barang)}</td><td>${esc(t.jenis_transaksi)}</td><td>${t.jumlah} ${esc(t.satuan_unit)}</td><td>${esc(t.keterangan||'-')}</td>${isAdmin()?`<td>${money(t.nilai_transaksi||0)}</td>`:''}<td>${esc(t.dicatat_oleh)}</td></tr>`).join('');
+ $('content').innerHTML=heading('Transaksi stok','Catat barang masuk, terjual, rusak, atau expired.','<button class="btn btn-dark" id="addTx">+ Transaksi baru</button>')+table(['Waktu','Barang','Jenis','Jumlah','Keterangan',...(isAdmin()?['Nilai transaksi']:[]),'Pengguna'],rows);
+ $('addTx').onclick=()=>{
+  const fields=`<label class="block text-sm">Barang<select class="field mt-1" name="id_barang" id="txItem" required>${items.map(b=>`<option value="${esc(b.id_barang)}" data-stock="${Number(b.stok)||0}" data-unit="${esc(b.satuan_unit)}" data-buy="${Number(b.harga_beli)||0}" data-sell="${Number(b.harga_jual)||0}">${esc(b.nama_barang)} (stok ${b.stok} ${esc(b.satuan_unit)})</option>`).join('')}</select></label>
+  <label class="block text-sm">Jenis transaksi<select class="field mt-1" name="jenis_transaksi" id="txType"><option value="Masuk">Masuk</option><option value="Keluar">Keluar</option></select></label>
+  <label class="block text-sm">Jumlah<input class="field mt-1" name="jumlah" id="txQty" type="number" min="1" step="1" value="1" required></label>
+  <label class="block text-sm">Keterangan<select class="field mt-1" name="keterangan" id="txReason"><option>Suplai Masuk</option><option>Terjual</option><option>Rusak</option><option>Expired</option></select></label>
+  <div class="rounded-xl border border-zinc-200 bg-zinc-50 p-4" id="txPreview"></div>`;
+  openModal('Transaksi barang',[fields],async d=>{await api('/transaksi',{method:'POST',body:JSON.stringify(d)});notify('Transaksi berhasil.');go('transaksi');});
+  const item=$('txItem'),type=$('txType'),qty=$('txQty'),reason=$('txReason');
+  const syncReason=()=>{
+   if(type.value==='Masuk'){reason.innerHTML='<option>Suplai Masuk</option>';reason.disabled=true;}
+   else{reason.disabled=false;reason.innerHTML='<option>Terjual</option><option>Rusak</option><option>Expired</option>';}
+   updatePreview();
+  };
+  const updatePreview=()=>{
+   const opt=item.selectedOptions[0];if(!opt)return;
+   const amount=Math.max(0,Number(qty.value)||0),stock=Number(opt.dataset.stock)||0,unit=opt.dataset.unit||'';
+   const incoming=type.value==='Masuk',reasonValue=reason.value;
+   const after=stock+(incoming?amount:-amount);
+   const price= incoming||reasonValue!=='Terjual'?Number(opt.dataset.buy)||0:Number(opt.dataset.sell)||0;
+   const value=price*amount;
+   const valueLabel=incoming?'Total nilai barang masuk':reasonValue==='Terjual'?'Total penjualan':'Estimasi nilai barang keluar';
+   const financial=isAdmin()?`<div class="mt-3 border-t border-zinc-200 pt-3"><div class="flex justify-between gap-3 text-sm text-zinc-600"><span>Harga satuan (${incoming||reasonValue!=='Terjual'?'harga beli':'harga jual'})</span><strong>${money(price)}</strong></div><div class="mt-2 flex justify-between gap-3"><span class="text-sm font-semibold">${valueLabel}</span><strong class="text-base">${money(value)}</strong></div></div>`:'';
+   $('txPreview').innerHTML=`<div class="text-xs font-bold uppercase tracking-wide text-zinc-500">Ringkasan transaksi</div><div class="mt-2 grid grid-cols-2 gap-3"><div><div class="text-xs text-zinc-500">Stok sebelum</div><div class="font-semibold">${stock} ${esc(unit)}</div></div><div><div class="text-xs text-zinc-500">${incoming?'Jumlah masuk':'Jumlah keluar'}</div><div class="font-semibold">${amount} ${esc(unit)}</div></div></div><div class="mt-3 rounded-lg bg-white p-3"><div class="text-xs text-zinc-500">Perkiraan stok setelah transaksi</div><div class="text-xl font-bold ${after<0?'text-rose-600':'text-zinc-900'}">${after} ${esc(unit)}</div>${after<0?'<div class="mt-1 text-xs text-rose-600">Jumlah melebihi stok tersedia.</div>':''}</div>${financial}`;
+  };
+  item.onchange=updatePreview;type.onchange=syncReason;qty.oninput=updatePreview;reason.onchange=updatePreview;syncReason();
+ };
 }
 async function auditPage(){const logs=await api('/audit-log');$('content').innerHTML=heading('Audit Log','Riwayat tambah, edit, hapus, dan transaksi.')+table(['Waktu','Pengguna','Aktivitas','Deskripsi'],logs.map(l=>`<tr><td>${date(l.tanggal_aktivitas)}</td><td>${esc(l.nama_pengguna)}</td><td><span class="rounded-full bg-zinc-100 px-2 py-1 text-xs">${esc(l.aktivitas)}</span></td><td>${esc(l.deskripsi)}</td></tr>`).join(''));}
 async function users(){
@@ -188,9 +227,10 @@ async function renderReport(){
  const q=from&&to?`?dari=${from}&sampai=${to}`:'';
  const d=await api('/laporan'+q);
  const metrics=isAdmin()?`<div class="mb-4 grid gap-3 sm:grid-cols-2">${stat('Omzet',money(d.omzet),'Penjualan barang')}${stat('Keuntungan kotor',money(d.keuntungan_kotor),'Sebelum biaya operasional')}</div>`:'';
- const rows=(d.transaksi||[]).map(t=>`<tr><td>${date(t.tanggal_transaksi)}</td><td>${esc(t.nama_barang)}</td><td>${esc(t.jenis_transaksi)}</td><td>${t.jumlah}</td><td>${esc(t.keterangan||'-')}</td></tr>`).join('');
- $('reportResult').innerHTML=metrics+`<div class="mb-3 flex justify-end gap-2 report-actions" id="reportActions"><button class="btn btn-light" id="printReport">Cetak / Simpan PDF</button><button class="btn btn-light" id="csv">Unduh CSV (Excel)</button></div>`+table(['Tanggal','Barang','Jenis','Jumlah','Keterangan'],rows);
- $('csv').onclick=()=>downloadCSV(d.transaksi||[]);$('printReport').onclick=printReport;
+ const reportRows=(d.transaksi||[]).map(t=>({...t,...(isAdmin()?{nilai_transaksi:Number(t.jumlah)*(t.jenis_transaksi==='Keluar'&&t.keterangan==='Terjual'?Number(t.harga_jual_saat_transaksi):Number(t.harga_beli_saat_transaksi))}: {})}));
+ const rows=reportRows.map(t=>`<tr><td>${date(t.tanggal_transaksi)}</td><td>${esc(t.nama_barang)}</td><td>${esc(t.jenis_transaksi)}</td><td>${t.jumlah} ${esc(t.satuan_unit||'')}</td><td>${esc(t.keterangan||'-')}</td>${isAdmin()?`<td>${money(t.nilai_transaksi)}</td>`:''}</tr>`).join('');
+ $('reportResult').innerHTML=metrics+`<div class="mb-3 flex justify-end gap-2 report-actions" id="reportActions"><button class="btn btn-light" id="printReport">Cetak / Simpan PDF</button><button class="btn btn-light" id="csv">Unduh CSV (Excel)</button></div>`+table(['Tanggal','Barang','Jenis','Jumlah','Keterangan',...(isAdmin()?['Nilai transaksi']:[])],rows);
+ $('csv').onclick=()=>downloadCSV(reportRows,isAdmin());$('printReport').onclick=printReport;
 }
 function printReport(){
  const w=window.open('','_blank');
@@ -205,8 +245,8 @@ function printReport(){
  </style></head><body><h1>Laporan SIGUDANG</h1><p class="print-meta">Dicetak: ${new Date().toLocaleString('id-ID')}</p><main class="print-content">${printable}</main><script>window.addEventListener('load',()=>{window.focus();window.print();});<\/script></body></html>`);
  w.document.close();
 }
-function downloadCSV(rows){
- const cols=['tanggal_transaksi','nama_barang','jenis_transaksi','jumlah','keterangan','dicatat_oleh'];
+function downloadCSV(rows,includeAmount=false){
+ const cols=['tanggal_transaksi','nama_barang','jenis_transaksi','jumlah','satuan_unit','keterangan','dicatat_oleh',...(includeAmount?['nilai_transaksi']:[])];
  const csv=[cols.join(','),...rows.map(r=>cols.map(c=>`"${String(r[c]??'').replace(/"/g,'""')}"`).join(','))].join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='laporan-sigudang.csv';a.click();URL.revokeObjectURL(a.href);
 }

@@ -1,4 +1,4 @@
 const { query } = require('./baseModel');
-exports.stockSummary = () => query(`SELECT COUNT(*) AS total_barang, SUM(CASE WHEN stok<=stok_minimum THEN 1 ELSE 0 END) AS stok_menipis FROM t_barang WHERE status_aktif=1`);
+exports.stockSummary = () => query(`SELECT COUNT(*) AS total_barang, SUM(CASE WHEN stok>0 AND stok<=stok_minimum THEN 1 ELSE 0 END) AS stok_menipis, SUM(CASE WHEN stok=0 THEN 1 ELSE 0 END) AS stok_habis FROM t_barang WHERE status_aktif=1`);
 exports.salesSummary = () => query(`SELECT COALESCE(SUM(CASE WHEN jenis_transaksi='Keluar' AND keterangan='Terjual' THEN harga_jual_saat_transaksi*jumlah ELSE 0 END),0) AS omzet, COALESCE(SUM(CASE WHEN jenis_transaksi='Keluar' AND keterangan='Terjual' THEN (harga_jual_saat_transaksi-harga_beli_saat_transaksi)*jumlah ELSE 0 END),0) AS keuntungan_kotor, COALESCE(SUM(CASE WHEN jenis_transaksi='Keluar' AND keterangan='Terjual' THEN jumlah ELSE 0 END),0) AS jumlah_terjual FROM t_transaksi`);
 exports.lowStock = () => query('SELECT id_barang,nama_barang,stok,stok_minimum,satuan_unit FROM t_barang WHERE status_aktif=1 AND stok<=stok_minimum ORDER BY stok ASC LIMIT 10');
