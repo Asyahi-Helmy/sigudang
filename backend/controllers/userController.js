@@ -2,7 +2,14 @@ const bcrypt = require('bcryptjs'); const { body } = require('express-validator'
 exports.createRules = [body('username').trim().isLength({ min: 4, max: 50 }), body('password').isLength({ min: 8 }), body('nama_lengkap').trim().notEmpty(), body('role').isIn(['Admin', 'Pegawai'])];
 exports.create = [validate, asyncHandler(async (req, res) => { const hash = await bcrypt.hash(req.body.password, 12); const r = await model.create(req.body, hash); await db.query('INSERT INTO t_audit_log (id_user,nama_pengguna,aktivitas,deskripsi) VALUES (?,?,?,?)', [req.user.id_user, req.user.nama_lengkap, 'Tambah', `Menambahkan pengguna ${req.body.username}`]); ok(res, { id_user: r.insertId }, 'Pengguna berhasil ditambahkan.'); })];
 exports.list = asyncHandler(async (req, res) => ok(res, await model.list()));
-exports.updateRules = [body('nama_lengkap').trim().notEmpty(), body('role').isIn(['Admin', 'Pegawai'])];
+
+exports.updateRules = [
+    body('nama_lengkap').trim().notEmpty(),
+    body('role').isIn(['Admin', 'Pegawai']),
+    body('password')
+        .optional({ values: 'falsy' })
+        .isLength({ min: 8 })
+];
 
 exports.update = [
     validate,
