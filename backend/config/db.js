@@ -20,7 +20,9 @@ if (client === 'mysql') {
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME || 'postgres',
     ssl: String(process.env.DB_SSL).toLowerCase() === 'true' ? { rejectUnauthorized: false } : undefined,
-    max: 10
+    max: Number(process.env.DB_POOL_MAX || 3),
+    idleTimeoutMillis: 10000,
+    connectionTimeoutMillis: 10000
   });
 } else {
   throw new Error('DB_CLIENT harus mysql atau postgres.');

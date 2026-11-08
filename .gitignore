@@ -1,17 +1,20 @@
-# Environment
+# Secrets / environment
 .env
 .env.*
 !.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
 
-# Dependencies
+# Dependencies and deployment artifacts
 node_modules/
-
-# Logs
+backend/node_modules/
+.vercel/
+coverage/
 *.log
+npm-debug.log*
 
-# OS
+# OS / editor
 .DS_Store
 Thumbs.db
-
-# Editor
 .vscode/

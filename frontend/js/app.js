@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:5000/api';
+const API_BASE = '/api';
 const $ = id => document.getElementById(id);
 let token = localStorage.getItem('sigudang_token') || '';
 let me = JSON.parse(localStorage.getItem('sigudang_user') || 'null');
@@ -40,8 +40,8 @@ function showApp(){
 async function checkSetup(){
  try{
   const s=await api('/setup/status');
-  if(s.needsAdmin){$('authTitle').textContent='Buat Admin pertama';$('authDesc').textContent='Database masih kosong. Buat akun Admin untuk memulai.';$('nameWrap').classList.remove('hidden');$('authSubmit').textContent='Buat akun Admin';$('authForm').dataset.setup='1';}
- }catch(e){$('authMessage').textContent='Tidak dapat menghubungi backend. Pastikan backend aktif di port 5000.';}
+  if(s.needsAdmin){$('authForm').dataset.requiresSetupKey=s.requiresSetupKey?'1':'';$('authTitle').textContent='Buat Admin pertama';$('authDesc').textContent='Database masih kosong. Buat akun Admin untuk memulai.';$('nameWrap').classList.remove('hidden');$('authSubmit').textContent='Buat akun Admin';$('authForm').dataset.setup='1';}
+ }catch(e){$('authMessage').textContent='Tidak dapat menghubungi API SIGUDANG. Periksa deployment atau koneksi server.';}
 }
 $('authForm').onsubmit=async e=>{
  e.preventDefault();$('authMessage').textContent='';
@@ -49,7 +49,9 @@ $('authForm').onsubmit=async e=>{
  try{
   if($('authForm').dataset.setup){
    data.nama_lengkap=$('fullName').value.trim();
-   await api('/setup/admin',{method:'POST',body:JSON.stringify(data)});
+   const setupHeaders={};
+   if($('authForm').dataset.requiresSetupKey){const setupKey=prompt('Masukkan kunci setup Admin yang diatur pada Environment Variables Vercel:');if(setupKey===null)return;setupHeaders['x-initial-admin-setup-key']=setupKey;}
+   await api('/setup/admin',{method:'POST',headers:setupHeaders,body:JSON.stringify(data)});
    delete $('authForm').dataset.setup;notify('Admin pertama berhasil dibuat. Silakan login.');
    $('authTitle').textContent='Masuk ke akun';$('authDesc').textContent='Gunakan akun SIGUDANG untuk melanjutkan.';$('nameWrap').classList.add('hidden');$('authSubmit').textContent='Masuk';$('password').value='';
   }else{
