@@ -40,3 +40,11 @@ Pengaktifan kembali mengubah `status_aktif` menjadi `1`, sehingga data tampil la
 5. Untuk akun pengguna, buka menu Pengguna dan klik **Aktifkan kembali** pada akun berstatus Nonaktif.
 
 Akun Admin aktif terakhir tidak dapat dinonaktifkan. Pengguna juga tidak dapat menonaktifkan akun sendiri.
+
+
+## Sesi dan JWT
+
+- Masa berlaku JWT diatur melalui `JWT_EXPIRES_IN` (default `8h`).
+- Setiap login membuat catatan sesi pada `t_sesi`.
+- Logout mencabut sesi browser/perangkat yang sedang digunakan.
+- Perubahan password/role dan penonaktifan akun menaikkan `token_version` untuk membatalkan seluruh token lama milik akun tersebut.

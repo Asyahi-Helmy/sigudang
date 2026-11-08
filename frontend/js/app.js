@@ -7,12 +7,27 @@ let page = 'dashboard', modalSubmit = null, suppliers = [], items = [];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = v => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(v||0));
 const date = v => v ? new Date(v).toLocaleString('id-ID') : '-';
+
+function clearLocalSession() {
+  token = '';
+  me = null;
+  localStorage.removeItem('sigudang_token');
+  localStorage.removeItem('sigudang_user');
+  $('appScreen')?.classList.add('hidden');
+  $('authScreen')?.classList.remove('hidden');
+}
+
 async function api(path, options={}) {
   const headers = {'Content-Type':'application/json', ...(options.headers||{})};
   if(token) headers.Authorization=`Bearer ${token}`;
   const res=await fetch(`${API_BASE}${path}`,{...options,headers});
   const body=await res.json().catch(()=>({message:'Respons server tidak valid.'}));
-  if(!res.ok) throw new Error(body.message || 'Permintaan gagal.');
+  if(!res.ok) {
+    if(res.status === 401 && token && path !== '/auth/login') {
+      clearLocalSession();
+    }
+    throw new Error(body.message || 'Permintaan gagal.');
+  }
   return body.data;
 }
 function notify(message, error=false) {
@@ -60,7 +75,18 @@ $('authForm').onsubmit=async e=>{
   }
  }catch(err){$('authMessage').textContent=err.message;}
 };
-$('logout').onclick=()=>{token='';me=null;localStorage.removeItem('sigudang_token');localStorage.removeItem('sigudang_user');$('appScreen').classList.add('hidden');$('authScreen').classList.remove('hidden');};
+$('logout').onclick=async()=>{
+  try {
+    if(token) await api('/auth/logout',{method:'POST'});
+  } catch(err) {
+    notify(
+      'Sesi di perangkat ini dikeluarkan, tetapi pencabutan di server gagal: ' + err.message,
+      true
+    );
+  } finally {
+    clearLocalSession();
+  }
+};
 async function go(key){page=key;renderNav();const labels=Object.fromEntries(navItems.map(x=>[x[0],x[2]]));$('crumb').textContent=labels[key];$('pageTitle').textContent=labels[key];$('content').innerHTML='<div class="py-16 text-center text-sm text-zinc-500">Memuat data…</div>';
  try{
   if(key==='dashboard')await dashboard();

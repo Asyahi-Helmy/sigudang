@@ -11,7 +11,7 @@ test('API root endpoint is available without database access',async()=>{
  const r=await fetch(base+'/api');const b=await r.json();assert.equal(r.status,200);assert.equal(b.success,true);
 });
 test('protected routes reject requests without token',async()=>{
- for(const p of ['/api/barang','/api/suppliers','/api/transaksi','/api/audit-log','/api/users']){
+ for(const p of ['/api/barang','/api/suppliers','/api/transaksi','/api/audit-log','/api/users','/api/auth/logout']){
   const r=await fetch(base+p);assert.equal(r.status,401,p);
  }
 });

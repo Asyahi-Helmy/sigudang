@@ -95,7 +95,7 @@ exports.remove = asyncHandler(async (req, res) => {
     if (String(req.user.id_user) === String(req.params.id)) return fail(res, 400, 'Tidak dapat menonaktifkan akun sendiri.');
     const old = await model.findActive(req.params.id); if (!old) return fail(res, 404, 'Pengguna tidak ditemukan.');
     if (old.role === 'Admin' && await model.countActiveAdmins() <= 1) return fail(res, 400, 'Admin aktif terakhir tidak dapat dinonaktifkan.');
-    await db.transaction(async q => { await q('UPDATE t_user SET status_aktif=0 WHERE id_user=?', [req.params.id]); await audit(q, req.user, 'Hapus', `Menonaktifkan akun ${old.username}`); });
+    await db.transaction(async q => { await q('UPDATE t_user SET status_aktif=0, token_version=token_version+1 WHERE id_user=?', [req.params.id]); await audit(q, req.user, 'Hapus', `Menonaktifkan akun ${old.username}`); });
     ok(res, null, 'Pengguna dinonaktifkan.');
 });
 exports.activate = asyncHandler(async (req, res) => {

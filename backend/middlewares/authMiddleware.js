@@ -1,4 +1,3 @@
-
 const jwt = require('jsonwebtoken');
 const { query } = require('../models/baseModel');
 const { fail } = require('../utils/response');
@@ -16,25 +15,36 @@ async function authenticate(req, res, next) {
       algorithms: ['HS256']
     });
 
-    if (!payload.id_user || !Number.isInteger(payload.token_version)) {
+    if (
+      !payload.id_user ||
+      !Number.isInteger(payload.token_version) ||
+      typeof payload.jti !== 'string' ||
+      payload.jti.length === 0
+    ) {
       return fail(res, 401, 'Token tidak valid. Silakan login kembali.');
     }
 
     const rows = await query(
-      `SELECT id_user, username, nama_lengkap, role, token_version
-       FROM t_user
-       WHERE id_user = ? AND status_aktif = 1`,
-      [payload.id_user]
+      `SELECT u.id_user, u.username, u.nama_lengkap, u.role
+       FROM t_user AS u
+       INNER JOIN t_sesi AS s ON s.id_user = u.id_user
+       WHERE u.id_user = ?
+         AND u.status_aktif = 1
+         AND u.token_version = ?
+         AND s.id_sesi = ?
+         AND s.revoked_at IS NULL
+         AND s.expires_at > CURRENT_TIMESTAMP`,
+      [payload.id_user, payload.token_version, payload.jti]
     );
 
     const user = rows[0];
 
     if (!user) {
-      return fail(res, 401, 'Akun tidak aktif atau tidak ditemukan.');
-    }
-
-    if (Number(user.token_version) !== payload.token_version) {
-      return fail(res, 401, 'Sesi telah diperbarui. Silakan login kembali.');
+      return fail(
+        res,
+        401,
+        'Sesi tidak berlaku atau sudah berakhir. Silakan login kembali.'
+      );
     }
 
     req.user = {
@@ -43,8 +53,9 @@ async function authenticate(req, res, next) {
       nama_lengkap: user.nama_lengkap,
       role: user.role
     };
+    req.authSessionId = payload.jti;
 
-    next();
+    return next();
   } catch (error) {
     if ([
       'JsonWebTokenError',
@@ -54,7 +65,7 @@ async function authenticate(req, res, next) {
       return fail(res, 401, 'Token tidak valid atau kedaluwarsa.');
     }
 
-    next(error);
+    return next(error);
   }
 }
 

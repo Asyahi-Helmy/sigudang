@@ -9,9 +9,25 @@ CREATE TABLE IF NOT EXISTS t_user (
   nama_lengkap VARCHAR(100) NOT NULL,
   role ENUM('Admin','Pegawai') NOT NULL,
   status_aktif TINYINT(1) NOT NULL DEFAULT 1,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-  token_version INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  token_version INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB;
+
+
+-- Satu baris untuk setiap sesi/perangkat/browser yang berhasil login.
+-- Logout mencabut hanya sesi yang sedang digunakan, bukan sesi perangkat lain.
+CREATE TABLE IF NOT EXISTS t_sesi (
+  id_sesi VARCHAR(36) PRIMARY KEY,
+  id_user INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL,
+  revoked_at DATETIME NULL,
+  KEY idx_sesi_user (id_user),
+  KEY idx_sesi_expiry (expires_at),
+  CONSTRAINT fk_sesi_user FOREIGN KEY (id_user) REFERENCES t_user(id_user)
+    ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 
 CREATE TABLE IF NOT EXISTS t_supplier (
   id_supplier INT AUTO_INCREMENT PRIMARY KEY,
