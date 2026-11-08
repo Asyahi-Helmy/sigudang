@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS public.t_user (
   role VARCHAR(10) NOT NULL CHECK (role IN ('Admin','Pegawai')),
   status_aktif SMALLINT NOT NULL DEFAULT 1 CHECK (status_aktif IN (0,1)),
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  token_version INTEGER NOT NULL DEFAULT 0,
 );
 
 CREATE TABLE IF NOT EXISTS public.t_supplier (

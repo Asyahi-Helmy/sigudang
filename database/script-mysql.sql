@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS t_user (
   role ENUM('Admin','Pegawai') NOT NULL,
   status_aktif TINYINT(1) NOT NULL DEFAULT 1,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  token_version INT NOT NULL DEFAULT 0,
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS t_supplier (
