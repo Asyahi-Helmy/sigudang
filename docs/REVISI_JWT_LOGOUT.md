@@ -22,3 +22,10 @@ Untuk pengembangan lokal, `database/script-mysql.sql` juga sudah disesuaikan.
 
 - Pemeriksaan sintaks Node.js pada seluruh file JavaScript di `backend/` dan `frontend/`: lulus.
 - Uji integrasi login/logout terhadap database Supabase/MySQL belum dijalankan dari paket ini. Jalankan setelah skema baru dan environment variable database tersedia.
+
+## Revisi tambahan sebelum deployment
+
+- Rate limiter production menggunakan tabel `t_rate_limit`, bukan `Map` per instance. Key klien berupa hash scope + IP; data lama dibersihkan berkala. Development/test tetap menggunakan penyimpanan memori lokal.
+- Aksi edit/nonaktifkan/aktifkan barang menggunakan `data-*` dan event listener, bukan menyisipkan ID barang ke inline JavaScript. API juga membatasi kode barang ke 1-20 karakter alfanumerik, underscore, atau tanda hubung.
+- Konfigurasi Vercel diseragamkan menggunakan dua Services: static frontend dan Express backend.
+- Konfigurasi production memvalidasi environment penting dan mewajibkan koneksi PostgreSQL menggunakan TLS.

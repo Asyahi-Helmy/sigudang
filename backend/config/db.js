@@ -19,8 +19,13 @@ if (client === 'mysql') {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME || 'postgres',
-    ssl: String(process.env.DB_SSL).toLowerCase() === 'true' ? { rejectUnauthorized: false } : undefined,
-    max: Number(process.env.DB_POOL_MAX || 3),
+    ssl: String(process.env.DB_SSL).toLowerCase() === 'true'
+      ? {
+          rejectUnauthorized: String(process.env.DB_SSL_REJECT_UNAUTHORIZED).toLowerCase() === 'true',
+          ...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, '\n') } : {})
+        }
+      : undefined,
+    max: Number(process.env.DB_POOL_MAX || 1),
     idleTimeoutMillis: 10000,
     connectionTimeoutMillis: 10000
   });

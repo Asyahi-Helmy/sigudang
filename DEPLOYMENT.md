@@ -1,46 +1,52 @@
-# Deployment SIGUDANG: satu proyek Vercel + Supabase PostgreSQL
+# Deployment SIGUDANG: satu proyek Vercel Services + Supabase PostgreSQL
 
-Arsitektur: GitHub (Private) -> satu proyek Vercel (frontend statis + Express backend) -> Supabase PostgreSQL.
-Backend tidak di-host pada layanan terpisah. Express dijalankan sebagai Vercel Function dan melayani frontend dari domain yang sama.
+Arsitektur: GitHub Private -> satu proyek Vercel (Frontend + Backend Services) -> Supabase PostgreSQL.
+Frontend disajikan sebagai static service. Express API berjalan sebagai backend service. Keduanya menggunakan satu domain Vercel.
 
-## 1. Struktur
+## 1. Struktur dan konfigurasi Vercel
 
-- `server.js` (root): entry point Express untuk deteksi backend Node.js oleh Vercel.
-- `vercel.json`: menyertakan file frontend ke dalam bundle Function agar Express dapat menyajikannya.
-- `backend/`: seluruh routes, controllers, models, middleware, dan koneksi database tetap modular.
-- `frontend/`: file HTML, JavaScript, dan aset frontend; dilayani oleh Express pada domain yang sama.
-- `database/script-supabase.sql`: skema PostgreSQL untuk database Supabase baru/kosong.
+- `vercel.json` berada di root repository dan mendefinisikan dua service.
+- `frontend/` adalah service statis yang menyajikan `index.html` dan JavaScript.
+- `backend/` adalah service Express dengan entrypoint `server.js`.
+- Request `/api` dan `/api/*` diarahkan ke backend; rute lain diarahkan ke frontend.
+- Root Directory proyek Vercel harus `.` (root repository), bukan `backend/` atau `frontend/`.
+
+**Penting:** pada pengaturan proyek Vercel, pilih Framework Preset **Services**. Konfigurasi ini memakai properti `services` dan `rewrites` pada `vercel.json`; jangan memilih `Other`.
 
 ## 2. Siapkan Supabase
 
-1. Buat project Supabase.
-2. Buka SQL Editor.
-3. Jalankan seluruh `database/script-supabase.sql` pada project database baru/kosong.
-4. Buka **Connect** di dashboard Supabase dan pilih **Transaction Pooler**.
-5. Catat host, port, username, password database, dan nama database. Jangan menaruh password atau connection string di GitHub.
+1. Buat project Supabase baru/kosong.
+2. Buka **SQL Editor**.
+3. Jalankan seluruh isi `database/script-supabase.sql`.
+4. Pastikan tabel berikut terbentuk: `t_user`, `t_sesi`, `t_rate_limit`, `t_supplier`, `t_barang`, `t_transaksi`, dan `t_audit_log`.
+5. Buka **Connect** di dashboard Supabase dan pilih **Transaction Pooler**.
+6. Catat host, port, username, password database, dan nama database sesuai informasi yang ditampilkan Supabase.
 
-Untuk Vercel/serverless gunakan Transaction Pooler (umumnya port `6543`) bila tersedia. Ikuti persis host dan username yang ditampilkan menu Connect project milikmu.
+Untuk deployment serverless, gunakan Transaction Pooler bila tersedia. Port yang sering digunakan adalah `6543`, tetapi ikuti nilai aktual dari dashboard project milikmu.
 
 ## 3. Push source ke GitHub
 
 1. Pertahankan repository lama sebagai cadangan.
-2. Salin isi folder ZIP revisi ini ke working copy repository yang akan dipakai (jangan menimpa repository cadangan).
-3. Pastikan `.env` dan `node_modules` tidak ikut di-commit.
-4. Commit dan push seluruh struktur dari root repository. Jangan set Root Directory Vercel ke `backend/` atau `frontend/`.
+2. Salin isi folder hasil revisi ke root repository.
+3. Pastikan `.env`, `node_modules`, dan folder `.vercel` tidak ikut di-commit.
+4. Commit dan push seluruh struktur dari root repository.
+
+Repository boleh tetap **Private**. Saat import ke Vercel, berikan akses ke repository tersebut.
 
 ## 4. Buat proyek Vercel
 
-1. Import repository GitHub Private ke Vercel dan berikan akses repository kepada Vercel.
-2. **Root Directory**: `.` (root repository).
-3. **Framework Preset**: Other.
-4. **Build Command**: kosong / default.
-5. **Output Directory**: kosong / default.
-6. Install Command: `npm install` (atau default Vercel).
-7. Deploy setelah Environment Variables diisi.
+1. Import repository GitHub Private ke Vercel.
+2. Atur **Root Directory** ke `.`.
+3. Atur **Framework Preset** ke **Services**.
+4. Jangan mengubah root service yang sudah ditentukan di `vercel.json`.
+5. Biarkan konfigurasi build/install per service mengikuti deteksi Vercel dan package manifest masing-masing.
+6. Isi Environment Variables sebelum deployment production.
+
+Jika pilihan **Services** tidak tersedia pada akun/proyek, jangan mengganti preset ke `Other` untuk konfigurasi ini. Hentikan proses dan audit ulang arsitektur deployment terlebih dahulu.
 
 ## 5. Environment Variables Vercel
 
-Tambahkan untuk Production (dan Preview jika akan menguji Preview):
+Tambahkan untuk **Production**. Tambahkan juga pada Preview bila kamu akan menguji deployment Preview.
 
 ```env
 NODE_ENV=production
@@ -51,31 +57,41 @@ DB_USER=USERNAME_POOLER_SUPABASE
 DB_PASSWORD=PASSWORD_DATABASE_SUPABASE
 DB_NAME=postgres
 DB_SSL=true
-DB_POOL_MAX=3
-JWT_SECRET=ISI_SECRET_RANDOM_PANJANG_BARU
+DB_POOL_MAX=1
+JWT_SECRET=SECRET_RANDOM_MINIMAL_32_KARAKTER
 JWT_EXPIRES_IN=8h
-INITIAL_ADMIN_SETUP_KEY=BUAT_KUNCI_ACAK_PANJANG
+INITIAL_ADMIN_SETUP_KEY=KUNCI_SETUP_RANDOM_BERBEDA_DARI_JWT
 ```
 
-`FRONTEND_ORIGIN` tidak wajib untuk frontend dan API satu domain. Jika nanti ada frontend dari domain lain, tambahkan domain itu sebagai daftar origin dipisahkan koma.
+Catatan:
+- Ikuti host, port, username, dan database aktual yang muncul pada tombol **Connect** Supabase. Jangan menyalin contoh placeholder di atas sebagai nilai asli.
+- `JWT_SECRET` dan `INITIAL_ADMIN_SETUP_KEY` harus acak, berbeda satu sama lain, dan minimal 32 karakter.
+- `DB_PASSWORD` adalah password database Supabase, bukan Supabase anon key atau service-role key.
+- `DB_SSL=true` mengenkripsi koneksi PostgreSQL. Untuk memverifikasi sertifikat server, unduh CA certificate dari Supabase Database Settings, masukkan isi PEM ke `DB_SSL_CA`, lalu set `DB_SSL_REJECT_UNAUTHORIZED=true`. Tanpa pengaturan itu, koneksi tetap terenkripsi tetapi sertifikat server tidak diverifikasi.
+- Frontend dan API memakai domain yang sama, sehingga `FRONTEND_ORIGIN` tidak diperlukan pada production.
+- Jangan memasukkan secret server ke kode frontend atau repository.
 
-Buat `JWT_SECRET` dan `INITIAL_ADMIN_SETUP_KEY` acak dan berbeda, masing-masing minimal 32 karakter. Jangan gunakan nilai contoh. Jangan pernah memasukkan password database atau secret server ke file frontend.
+`INITIAL_ADMIN_SETUP_KEY` diperlukan saat membuat Admin pertama. Setelah Admin pertama berhasil dibuat, hapus variabel ini dari Vercel lalu redeploy. Endpoint setup akan menolak pembuatan Admin baru ketika kunci tidak dikonfigurasi.
 
-`INITIAL_ADMIN_SETUP_KEY` hanya dipakai saat membuat Admin pertama. Setelah Admin berhasil dibuat, hapus variabel tersebut dari Vercel lalu redeploy.
+## 6. Deploy dan tes setelah deployment
 
-## 6. Deploy dan pengujian
+Setelah deployment selesai, uji dari domain Vercel:
 
-Setelah deployment selesai, uji:
+1. `https://DOMAIN-VERCEL/` — halaman autentikasi SIGUDANG tampil.
+2. `https://DOMAIN-VERCEL/api/health` — harus mengembalikan status database `connected`.
+3. Buat Admin pertama melalui halaman awal aplikasi.
+4. Login sebagai Admin, buat data supplier dan barang, lalu uji transaksi masuk/keluar.
+5. Uji laporan, Audit Log, soft delete, dan pemulihan data.
+6. Buat akun Pegawai dan pastikan menu/fungsi Admin tidak bisa diakses oleh Pegawai.
+7. Klik tombol **Logout**. Aplikasi mengirim `POST /api/auth/logout`, mencabut sesi aktif di database, lalu membersihkan token lokal.
+8. Coba buka kembali endpoint yang dilindungi menggunakan token lama; server harus menolak token tersebut.
 
-1. Buka `https://DOMAIN-VERCEL/` — halaman login SIGUDANG harus tampil.
-2. Buka `https://DOMAIN-VERCEL/api/health` — hasil harus menunjukkan `database: postgres` dan `status: connected`.
-3. Uji pembuatan Admin pertama, login, role Admin/Pegawai, CRUD barang dan supplier, transaksi masuk/keluar, stok, laporan, Audit Log, soft delete, dan pemulihan data.
-4. Periksa Vercel Runtime Logs jika API menghasilkan 500.
+Periksa Vercel Runtime Logs dan `/api/health` bila ada respons 500.
 
-## 7. Catatan penting sebelum dipakai sungguhan
+## 7. Catatan keamanan dan batas pengujian
 
-- File ZIP sumber awal memuat `backend/.env`; file tersebut sengaja tidak disertakan dalam paket deployment. Jika password/secret pernah dipakai, rotasi sebelum online.
-- Endpoint setup Admin pertama sekarang mewajibkan `INITIAL_ADMIN_SETUP_KEY` pada production. Setelah Admin pertama dibuat, hapus variabel tersebut dari Vercel dan redeploy.
-- Rate limit login dan setup belum terdistribusi. Untuk perlindungan lebih kuat di serverless, gunakan rate limiter berbasis storage bersama.
-- Tes lokal/sintaks tidak menggantikan pengujian integrasi dengan project Supabase dan deployment Vercel yang sebenarnya.
-- Vercel Function bersifat serverless; jangan mengandalkan proses server yang berjalan terus-menerus atau penyimpanan file lokal permanen.
+- JWT memiliki masa berlaku default 8 jam (`JWT_EXPIRES_IN=8h`). Logout mencabut sesi aktif di database. Perubahan password/role dan penonaktifan akun membatalkan token lama melalui `token_version`.
+- Rate limiter production menyimpan hitungan berbasis hash IP di `t_rate_limit`, sehingga batas percobaan dibagi antar-instance Vercel. Development/test menggunakan memori lokal.
+- Tabel `t_sesi` dan `t_rate_limit` wajib dibuat melalui script database terbaru.
+- Database script ini ditujukan untuk database baru/kosong. Jangan mengandalkan `CREATE TABLE IF NOT EXISTS` untuk memigrasikan struktur database lama.
+- Tes otomatis lokal tidak menggantikan tes integrasi langsung dengan Supabase dan deployment Vercel. Jalankan checklist pada bagian 6 sebelum aplikasi dipakai.

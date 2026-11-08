@@ -29,6 +29,15 @@ CREATE TABLE IF NOT EXISTS t_sesi (
 ) ENGINE=InnoDB;
 
 
+-- Pembatasan percobaan login/setup yang dibagi antar-instance aplikasi.
+-- id_key adalah hash dari scope + alamat IP, bukan alamat IP mentah.
+CREATE TABLE IF NOT EXISTS t_rate_limit (
+  id_key VARCHAR(64) PRIMARY KEY,
+  window_started_at DATETIME NOT NULL,
+  attempt_count INT NOT NULL DEFAULT 0,
+  KEY idx_rate_limit_window (window_started_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS t_supplier (
   id_supplier INT AUTO_INCREMENT PRIMARY KEY,
   nama_supplier VARCHAR(100) NOT NULL,

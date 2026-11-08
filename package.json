@@ -2,7 +2,7 @@
   "name": "sigudang-vercel",
   "version": "1.0.0",
   "private": true,
-  "description": "SIGUDANG - frontend dan Express backend dalam satu deployment Vercel",
+  "description": "SIGUDANG - frontend dan backend sebagai Vercel Services",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {

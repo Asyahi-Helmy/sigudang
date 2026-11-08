@@ -48,3 +48,9 @@ Akun Admin aktif terakhir tidak dapat dinonaktifkan. Pengguna juga tidak dapat m
 - Setiap login membuat catatan sesi pada `t_sesi`.
 - Logout mencabut sesi browser/perangkat yang sedang digunakan.
 - Perubahan password/role dan penonaktifan akun menaikkan `token_version` untuk membatalkan seluruh token lama milik akun tersebut.
+
+## Pembatasan percobaan login
+
+- Pada production, login dan setup memakai tabel `t_rate_limit` agar hitungan dibagi antar-instance Vercel.
+- Pada development/test, rate limiter memakai memori lokal.
+- Pastikan script database terbaru dijalankan agar tabel `t_rate_limit` tersedia.

@@ -112,12 +112,21 @@ async function barang(showInactive=false){
  const suffix=showInactive&&isAdmin()?'?include_inactive=1':'';
  const supplierSuffix='';
  [items,suppliers]=await Promise.all([api('/barang'+suffix),api('/suppliers'+supplierSuffix)]);
- const rows=items.map(b=>`<tr><td>${esc(b.id_barang)}</td><td class="font-semibold">${esc(b.nama_barang)}</td><td>${esc(b.nama_supplier||'-')}</td><td>${money(b.harga_beli)}</td><td>${money(b.harga_jual)}</td><td>${b.stok} ${esc(b.satuan_unit)}</td><td>${b.stok_minimum}</td><td>${b.status_aktif?'Aktif':'Nonaktif'}</td><td>${isAdmin()?(Number(b.status_aktif)===1?`<button class="text-xs font-semibold underline" onclick="editBarang('${esc(b.id_barang)}')">Edit</button> <button class="ml-2 text-xs font-semibold text-rose-600 underline" onclick="deleteBarang('${esc(b.id_barang)}')">Nonaktifkan</button>`:`<button class="text-xs font-semibold text-emerald-700 underline" onclick="restoreBarang('${esc(b.id_barang)}')">Aktifkan kembali</button>`):'-'}</td></tr>`).join('');
+ const rows=items.map(b=>`<tr><td>${esc(b.id_barang)}</td><td class="font-semibold">${esc(b.nama_barang)}</td><td>${esc(b.nama_supplier||'-')}</td><td>${money(b.harga_beli)}</td><td>${money(b.harga_jual)}</td><td>${b.stok} ${esc(b.satuan_unit)}</td><td>${b.stok_minimum}</td><td>${b.status_aktif?'Aktif':'Nonaktif'}</td><td>${isAdmin()?(Number(b.status_aktif)===1?`<button class="text-xs font-semibold underline" data-barang-action="edit" data-id="${esc(b.id_barang)}">Edit</button> <button class="ml-2 text-xs font-semibold text-rose-600 underline" data-barang-action="deactivate" data-id="${esc(b.id_barang)}">Nonaktifkan</button>`:`<button class="text-xs font-semibold text-emerald-700 underline" data-barang-action="activate" data-id="${esc(b.id_barang)}">Aktifkan kembali</button>`):'-'}</td></tr>`).join('');
  const action=isAdmin()?`<div class="flex flex-wrap gap-2"><button class="btn btn-light" id="toggleInactiveBarang">${showInactive?'Sembunyikan data nonaktif':'Tampilkan data nonaktif'}</button><button class="btn btn-dark" id="addItem">+ Tambah barang</button></div>`:'';
  $('content').innerHTML=heading('Data Barang',showInactive?'Daftar barang aktif dan nonaktif.':'Daftar persediaan barang aktif.',action)+table(['Kode','Nama barang','Supplier','Harga beli','Harga jual','Stok','Min.','Status','Aksi'],rows);
  if(isAdmin()){
   $('addItem').onclick=()=>itemForm();
   $('toggleInactiveBarang').onclick=()=>barang(!showInactive);
+  $('content').querySelectorAll('[data-barang-action]').forEach(button=>{
+   button.addEventListener('click',()=>{
+    const id=button.dataset.id;
+    const action=button.dataset.barangAction;
+    if(action==='edit') window.editBarang(id);
+    if(action==='deactivate') window.deleteBarang(id);
+    if(action==='activate') window.restoreBarang(id);
+   });
+  });
  }
 }
 function supplierOptions(value=''){return `<option value="">Tanpa supplier</option>`+suppliers.map(s=>`<option value="${s.id_supplier}" ${String(value)===String(s.id_supplier)?'selected':''}>${esc(s.nama_supplier)}</option>`).join('');}

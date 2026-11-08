@@ -1,31 +1,89 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+
+process.env.NODE_ENV = 'test';
 const app = require('../server');
-let server, base;
-test.before(async()=>{server=app.listen(0);await new Promise(r=>server.once('listening',r));base=`http://127.0.0.1:${server.address().port}`;});
-test.after(async()=>{if(server)await new Promise((r,j)=>server.close(e=>e?j(e):r()));});
-test('frontend entrypoint serves the application',async()=>{
- const r=await fetch(base+'/');const html=await r.text();assert.equal(r.status,200);assert.match(html,/SIGUDANG|<html/i);
+
+let server;
+let base;
+
+test.before(async () => {
+  server = app.listen(0);
+  await new Promise(resolve => server.once('listening', resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
 });
-test('API root endpoint is available without database access',async()=>{
- const r=await fetch(base+'/api');const b=await r.json();assert.equal(r.status,200);assert.equal(b.success,true);
+
+test.after(async () => {
+  if (server) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 });
-test('protected routes reject requests without token',async()=>{
- for(const p of ['/api/barang','/api/suppliers','/api/transaksi','/api/audit-log','/api/users','/api/auth/logout']){
-  const r=await fetch(base+p);assert.equal(r.status,401,p);
- }
+
+test('frontend entrypoint serves the application', async () => {
+  const response = await fetch(`${base}/`);
+  const html = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(html, /SIGUDANG|<html/i);
 });
-test('user creation and restore endpoints are mounted and protected',async()=>{
- const requests=[
-  ['/api/users',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({})}],
-  ['/api/users/1/activate',{method:'PATCH'}],
-  ['/api/barang/BRG-1/activate',{method:'PATCH'}],
-  ['/api/suppliers/1/activate',{method:'PATCH'}]
- ];
- for(const [path,options] of requests){const r=await fetch(base+path,options);assert.equal(r.status,401,path);}
+
+test('API root endpoint is available without database access', async () => {
+  const response = await fetch(`${base}/api`);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.success, true);
 });
-test('unknown route returns 404',async()=>{const r=await fetch(base+'/missing');assert.equal(r.status,404);});
-test('empty login is rejected by validation',async()=>{
- const r=await fetch(base+'/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'',password:''})});
- assert.equal(r.status,400);
+
+test('protected GET routes reject requests without a token', async () => {
+  for (const path of [
+    '/api/barang',
+    '/api/suppliers',
+    '/api/transaksi',
+    '/api/audit-log',
+    '/api/users'
+  ]) {
+    const response = await fetch(`${base}${path}`);
+    assert.equal(response.status, 401, path);
+  }
+});
+
+test('logout endpoint uses POST and rejects requests without a token', async () => {
+  const response = await fetch(`${base}/api/auth/logout`, { method: 'POST' });
+  const body = await response.json();
+  assert.equal(response.status, 401);
+  assert.match(body.message, /token/i);
+});
+
+test('user creation and restore endpoints are mounted and protected', async () => {
+  const requests = [
+    ['/api/users', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({}) }],
+    ['/api/users/1/activate', { method: 'PATCH' }],
+    ['/api/barang/BRG-1/activate', { method: 'PATCH' }],
+    ['/api/suppliers/1/activate', { method: 'PATCH' }]
+  ];
+
+  for (const [path, options] of requests) {
+    const response = await fetch(`${base}${path}`, options);
+    assert.equal(response.status, 401, path);
+  }
+});
+
+test('barang mutations require authentication before validation', async () => {
+  const response = await fetch(`${base}/api/barang`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ id_barang: `"><script>alert(1)</script>` })
+  });
+  assert.equal(response.status, 401);
+});
+
+test('unknown route returns 404', async () => {
+  const response = await fetch(`${base}/missing`);
+  assert.equal(response.status, 404);
+});
+
+test('empty login is rejected by validation', async () => {
+  const response = await fetch(`${base}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: '', password: '' })
+  });
+  assert.equal(response.status, 400);
 });
