@@ -1,4 +1,4 @@
-# SIGUDANG
+# SIGUDANG | Proyek Akademik
 
 **SIGUDANG** adalah aplikasi sistem informasi manajemen inventaris gudang berbasis web. Aplikasi membantu pencatatan barang, supplier, transaksi stok, laporan, pengguna, dan riwayat aktivitas dalam satu antarmuka.
 
